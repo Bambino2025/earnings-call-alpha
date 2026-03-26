@@ -8,10 +8,8 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from enum import Enum
-from typing import Optional
 
 from pydantic import BaseModel, Field, computed_field, model_validator
-
 
 # ---------------------------------------------------------------------------
 # Enums
@@ -65,10 +63,12 @@ class ManagementTone(str, Enum):
 class FilingMetadata(BaseModel):
     """Metadata for an SEC EDGAR filing."""
 
-    accession_number: str = Field(..., description="SEC accession number (e.g. 0001193125-24-012345)")
+    accession_number: str = Field(
+        ..., description="SEC accession number (e.g. 0001193125-24-012345)"
+    )
     filing_type: str = Field(..., description="Filing type code (e.g. 8-K, 10-Q)")
     filed_date: date = Field(..., description="Date the filing was submitted to EDGAR")
-    accepted_datetime: Optional[datetime] = Field(
+    accepted_datetime: datetime | None = Field(
         None, description="Datetime the filing was accepted by EDGAR"
     )
     filing_url: str = Field(..., description="Full URL to the filing on EDGAR")
@@ -79,7 +79,9 @@ class FilingMetadata(BaseModel):
 class EarningsTranscript(BaseModel):
     """A single earnings call transcript sourced from an SEC filing."""
 
-    ticker: str = Field(..., description="Stock ticker symbol (e.g. AAPL)", min_length=1, max_length=10)
+    ticker: str = Field(
+        ..., description="Stock ticker symbol (e.g. AAPL)", min_length=1, max_length=10
+    )
     company_name: str = Field(..., description="Full company name")
     fiscal_quarter: str = Field(
         ...,
@@ -88,7 +90,7 @@ class EarningsTranscript(BaseModel):
     )
     filing_date: date = Field(..., description="Date of the associated SEC filing")
     raw_text: str = Field(..., description="Full transcript text")
-    filing_metadata: Optional[FilingMetadata] = Field(
+    filing_metadata: FilingMetadata | None = Field(
         None, description="Source SEC filing metadata, if available"
     )
 
@@ -124,8 +126,8 @@ class GuidanceAnalysis(BaseModel):
 
     metric: str = Field(..., description="Guided metric (e.g. 'FY25 Revenue', 'Q4 EPS')")
     direction: GuidanceDirection = Field(..., description="Direction vs. prior guidance")
-    prior_value: Optional[str] = Field(None, description="Previous guidance value or range")
-    new_value: Optional[str] = Field(None, description="Updated guidance value or range")
+    prior_value: str | None = Field(None, description="Previous guidance value or range")
+    new_value: str | None = Field(None, description="Updated guidance value or range")
     commentary: str = Field(..., description="Context or caveats around the guidance change")
 
 
@@ -261,28 +263,28 @@ class PriceWindow(BaseModel):
 
     # Stock prices
     price_t_minus_1: float = Field(..., gt=0, description="Stock close at T-1")
-    price_t_plus_1: Optional[float] = Field(None, gt=0, description="Stock close at T+1")
-    price_t_plus_2: Optional[float] = Field(None, gt=0, description="Stock close at T+2")
-    price_t_plus_5: Optional[float] = Field(None, gt=0, description="Stock close at T+5")
-    price_t_plus_10: Optional[float] = Field(None, gt=0, description="Stock close at T+10")
-    price_t_plus_21: Optional[float] = Field(None, gt=0, description="Stock close at T+21")
+    price_t_plus_1: float | None = Field(None, gt=0, description="Stock close at T+1")
+    price_t_plus_2: float | None = Field(None, gt=0, description="Stock close at T+2")
+    price_t_plus_5: float | None = Field(None, gt=0, description="Stock close at T+5")
+    price_t_plus_10: float | None = Field(None, gt=0, description="Stock close at T+10")
+    price_t_plus_21: float | None = Field(None, gt=0, description="Stock close at T+21")
 
     # Benchmark prices
     bench_t_minus_1: float = Field(..., gt=0, description="Benchmark close at T-1")
-    bench_t_plus_1: Optional[float] = Field(None, gt=0, description="Benchmark close at T+1")
-    bench_t_plus_2: Optional[float] = Field(None, gt=0, description="Benchmark close at T+2")
-    bench_t_plus_5: Optional[float] = Field(None, gt=0, description="Benchmark close at T+5")
-    bench_t_plus_10: Optional[float] = Field(None, gt=0, description="Benchmark close at T+10")
-    bench_t_plus_21: Optional[float] = Field(None, gt=0, description="Benchmark close at T+21")
+    bench_t_plus_1: float | None = Field(None, gt=0, description="Benchmark close at T+1")
+    bench_t_plus_2: float | None = Field(None, gt=0, description="Benchmark close at T+2")
+    bench_t_plus_5: float | None = Field(None, gt=0, description="Benchmark close at T+5")
+    bench_t_plus_10: float | None = Field(None, gt=0, description="Benchmark close at T+10")
+    bench_t_plus_21: float | None = Field(None, gt=0, description="Benchmark close at T+21")
 
-    def _get_price(self, prefix: str, horizon: int) -> Optional[float]:
+    def _get_price(self, prefix: str, horizon: int) -> float | None:
         """Look up a price field by prefix ('price' or 'bench') and horizon."""
         if horizon == -1:
             return getattr(self, f"{prefix}_t_minus_1")
         field_name = f"{prefix}_t_plus_{horizon}"
         return getattr(self, field_name, None)
 
-    def raw_return(self, horizon: int) -> Optional[float]:
+    def raw_return(self, horizon: int) -> float | None:
         """Percentage return of the stock from T-1 to T+horizon.
 
         Args:
@@ -296,7 +298,7 @@ class PriceWindow(BaseModel):
             return None
         return (exit_price - self.price_t_minus_1) / self.price_t_minus_1
 
-    def excess_return(self, horizon: int) -> Optional[float]:
+    def excess_return(self, horizon: int) -> float | None:
         """Stock return minus benchmark return from T-1 to T+horizon.
 
         Args:
@@ -328,15 +330,15 @@ class TradeSignal(BaseModel):
     alpha_score: float = Field(
         ..., ge=-1.0, le=1.0, description="Composite alpha score that triggered this signal"
     )
-    entry_price: Optional[float] = Field(None, gt=0, description="Entry price at signal execution")
-    exit_price: Optional[float] = Field(None, gt=0, description="Exit price at position close")
-    holding_period_days: Optional[int] = Field(
+    entry_price: float | None = Field(None, gt=0, description="Entry price at signal execution")
+    exit_price: float | None = Field(None, gt=0, description="Exit price at position close")
+    holding_period_days: int | None = Field(
         None, ge=1, description="Number of trading days the position was held"
     )
 
     @computed_field  # type: ignore[prop-decorator]
     @property
-    def realized_return(self) -> Optional[float]:
+    def realized_return(self) -> float | None:
         """Realized percentage return, accounting for trade direction."""
         if self.entry_price is None or self.exit_price is None:
             return None
@@ -364,30 +366,30 @@ class BacktestResult(BaseModel):
     win_loss_ratio: float = Field(
         ..., ge=0.0, description="Average win size / average loss size"
     )
-    profit_factor: Optional[float] = Field(
+    profit_factor: float | None = Field(
         None,
         ge=0.0,
         description="Gross profit / gross loss; None if no losing trades",
     )
 
     # Long / short breakdown
-    long_hit_rate: Optional[float] = Field(
+    long_hit_rate: float | None = Field(
         None, ge=0.0, le=1.0, description="Hit rate for long trades only"
     )
-    short_hit_rate: Optional[float] = Field(
+    short_hit_rate: float | None = Field(
         None, ge=0.0, le=1.0, description="Hit rate for short trades only"
     )
 
     # Quintile analysis
-    top_quintile_avg_return: Optional[float] = Field(
+    top_quintile_avg_return: float | None = Field(
         None, description="Average return of top-quintile signals (strongest bullish)"
     )
-    bottom_quintile_avg_return: Optional[float] = Field(
+    bottom_quintile_avg_return: float | None = Field(
         None, description="Average return of bottom-quintile signals (strongest bearish)"
     )
 
     # Signal quality
-    rank_information_coefficient: Optional[float] = Field(
+    rank_information_coefficient: float | None = Field(
         None,
         ge=-1.0,
         le=1.0,

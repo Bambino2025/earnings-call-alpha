@@ -10,7 +10,6 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from datetime import date
-from typing import Optional
 
 from rich.console import Console
 from rich.table import Table
@@ -78,10 +77,7 @@ def generate_signals(
             continue
 
         # Get return at the configured holding period
-        if params.use_excess_returns:
-            ret = pw.excess_return(horizon)
-        else:
-            ret = pw.raw_return(horizon)
+        ret = pw.excess_return(horizon) if params.use_excess_returns else pw.raw_return(horizon)
 
         entry_price = pw.price_t_minus_1
         exit_price = pw._get_price("price", horizon)
@@ -118,19 +114,19 @@ def generate_signals(
 def _find_price_window(
     analysis: EarningsAnalysis,
     price_windows: dict[tuple[str, date], PriceWindow],
-) -> Optional[PriceWindow]:
+) -> PriceWindow | None:
     """Find the price window matching an analysis, with fuzzy date matching."""
     ticker = analysis.ticker.upper()
 
     # Direct match on all available keys for this ticker
-    for (t, d), pw in price_windows.items():
+    for (t, _d), pw in price_windows.items():
         if t.upper() == ticker:
             return pw
 
     return None
 
 
-def _get_return(signal: TradeSignal) -> Optional[float]:
+def _get_return(signal: TradeSignal) -> float | None:
     """Get the computed return from a signal, falling back to realized_return."""
     return getattr(signal, "_computed_return", signal.realized_return)
 
@@ -142,7 +138,7 @@ def _get_return(signal: TradeSignal) -> Optional[float]:
 def run_backtest(
     signals: list[TradeSignal],
     params: StrategyParams,
-) -> Optional[BacktestResult]:
+) -> BacktestResult | None:
     """Compute comprehensive backtest metrics from trade signals.
 
     Args:
@@ -160,7 +156,6 @@ def run_backtest(
         console.log("[red]No valid trades with realized returns — cannot run backtest[/]")
         return None
 
-    trade_signals = [s for s, _ in valid]
     returns = [r for _, r in valid]
     total = len(returns)
 
@@ -181,19 +176,13 @@ def run_backtest(
 
     # Annualized return: scale by how many holding periods fit in a year
     periods_per_year = 252 / params.holding_period
-    if cumulative > 0:
-        annualized_return = cumulative ** (periods_per_year / total) - 1.0
-    else:
-        annualized_return = -1.0
+    annualized_return = cumulative ** (periods_per_year / total) - 1.0 if cumulative > 0 else -1.0
 
     # Sharpe ratio (annualized, rf=0)
     if total >= 2:
         mean_r = avg_return
         std_r = (sum((r - mean_r) ** 2 for r in returns) / (total - 1)) ** 0.5
-        if std_r > 0:
-            sharpe_ratio = (mean_r / std_r) * (periods_per_year ** 0.5)
-        else:
-            sharpe_ratio = 0.0
+        sharpe_ratio = (mean_r / std_r) * (periods_per_year ** 0.5) if std_r > 0 else 0.0
     else:
         sharpe_ratio = 0.0
 
@@ -208,7 +197,7 @@ def run_backtest(
     # Profit factor
     gross_wins = sum(wins)
     gross_losses = abs(sum(losses))
-    profit_factor: Optional[float] = None
+    profit_factor: float | None = None
     if gross_losses > 0:
         profit_factor = gross_wins / gross_losses
 
@@ -216,17 +205,17 @@ def run_backtest(
     long_returns = [r for s, r in valid if s.direction == "long"]
     short_returns = [r for s, r in valid if s.direction == "short"]
 
-    long_hit_rate: Optional[float] = None
+    long_hit_rate: float | None = None
     if long_returns:
         long_hit_rate = sum(1 for r in long_returns if r > 0) / len(long_returns)
 
-    short_hit_rate: Optional[float] = None
+    short_hit_rate: float | None = None
     if short_returns:
         short_hit_rate = sum(1 for r in short_returns if r > 0) / len(short_returns)
 
     # --- Quintile analysis ---
-    top_q_avg: Optional[float] = None
-    bottom_q_avg: Optional[float] = None
+    top_q_avg: float | None = None
+    bottom_q_avg: float | None = None
 
     if total >= 5:
         sorted_by_score = sorted(valid, key=lambda x: x[0].alpha_score)
@@ -241,7 +230,7 @@ def run_backtest(
             top_q_avg = sum(top_quintile) / len(top_quintile)
 
     # --- Rank IC (Spearman correlation) ---
-    rank_ic: Optional[float] = None
+    rank_ic: float | None = None
     if total >= 3:
         scores = [s.alpha_score for s, _ in valid]
         corr, _ = spearmanr(scores, returns)

@@ -28,7 +28,6 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
 
 import anthropic
 from rich.console import Console
@@ -37,12 +36,6 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 from src.models.schemas import (
     EarningsAnalysis,
     EarningsTranscript,
-    GuidanceAnalysis,
-    GuidanceDirection,
-    ManagementTone,
-    RiskFlag,
-    SentimentRating,
-    TopicSentiment,
 )
 from src.utils.config import get_config
 
@@ -337,9 +330,11 @@ def analyze_transcript(
     analysis = _parse_analysis_response(raw_response, ticker, quarter)
 
     # Log results
-    console.log(f"  [bold]Sentiment:[/] {analysis.overall_sentiment.value} ({analysis.sentiment_score:+.2f})")
+    sent = analysis.overall_sentiment.value
+    console.log(f"  [bold]Sentiment:[/] {sent} ({analysis.sentiment_score:+.2f})")
     console.log(f"  [bold]Guidance:[/]  {analysis.guidance_score:+.2f}")
-    console.log(f"  [bold]Tone:[/]      {analysis.management_tone.value} ({analysis.tone_confidence:.0%})")
+    tone = analysis.management_tone.value
+    console.log(f"  [bold]Tone:[/]      {tone} ({analysis.tone_confidence:.0%})")
     console.log(f"  [bold]Risks:[/]     {len(analysis.risk_flags)} flagged")
     console.log(f"  [bold green]Alpha Score:[/] {analysis.composite_alpha_score:+.4f}")
 

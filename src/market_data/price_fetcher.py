@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Optional
 
 import pandas as pd
 import yfinance as yf
@@ -45,7 +44,7 @@ def _find_trading_day_price(
     close: pd.Series,
     event_date: date,
     offset: int,
-) -> Optional[float]:
+) -> float | None:
     """Find the closing price at a given trading-day offset from event_date.
 
     Args:
@@ -98,7 +97,7 @@ def get_price_window(
     ticker: str,
     event_date: date,
     benchmark: str = "SPY",
-) -> Optional[PriceWindow]:
+) -> PriceWindow | None:
     """Fetch stock and benchmark prices around an earnings event.
 
     Downloads a wide date range (10 trading days before to 45 calendar days
@@ -187,7 +186,7 @@ def get_price_windows_batch(
         if window is not None:
             results[(ticker, event_date)] = window
         else:
-            console.log(f"  [yellow]Skipped — insufficient price data[/]")
+            console.log("  [yellow]Skipped — insufficient price data[/]")
 
     console.log(f"[bold green]Fetched {len(results)}/{total} price windows[/]")
     return results

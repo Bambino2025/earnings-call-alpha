@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Optional
 
 import pandas as pd
 from rich.console import Console
@@ -12,7 +11,7 @@ from rich.table import Table
 from src.analysis.sentiment_analyzer import analyze_batch
 from src.backtest.engine import StrategyParams, generate_signals, run_backtest
 from src.edgar.transcript_fetcher import build_transcripts
-from src.market_data.price_fetcher import get_price_window, get_price_windows_batch
+from src.market_data.price_fetcher import get_price_windows_batch
 from src.models.schemas import BacktestResult, EarningsAnalysis, TradeSignal
 
 console = Console()
@@ -23,8 +22,8 @@ def run_pipeline(
     start_date: date,
     end_date: date,
     max_transcripts_per_ticker: int = 8,
-    params: Optional[StrategyParams] = None,
-) -> tuple[list[EarningsAnalysis], list[TradeSignal], Optional[BacktestResult]]:
+    params: StrategyParams | None = None,
+) -> tuple[list[EarningsAnalysis], list[TradeSignal], BacktestResult | None]:
     """Run the full earnings alpha pipeline: fetch → analyze → price → backtest.
 
     Args:
